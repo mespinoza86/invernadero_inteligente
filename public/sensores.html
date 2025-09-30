@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lecturas de Sensores</title>
+  <link rel="stylesheet" href="../private/css/sensores.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>Lecturas de Sensores</h1>
+
+    <!-- Contenedor de gráficos arriba -->
+    <div class="charts-grid">
+      <div class="chart-card"><canvas id="chartTemperatura"></canvas></div>
+      <div class="chart-card"><canvas id="chartHumedad"></canvas></div>
+      <div class="chart-card"><canvas id="chartGas"></canvas></div>
+      <div class="chart-card"><canvas id="chartLuz"></canvas></div>
+    </div>
+
+    <!-- Tabla de sensores -->
+    <div class="table-wrapper">
+      <table id="tabla-sensores">
+        <thead>
+          <tr>
+            <th>Fecha y hora</th>
+            <th>Temperatura (°C)</th>
+            <th>Agua</th>
+            <th>Luz</th>
+            <th>Humedad (%)</th>
+            <th>Gas</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <a class="btn" href="/">Volver</a>
+  </div>
+  <script src="../private/js/sensores.js"></script>
+</body>
+</html>

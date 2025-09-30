@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Programar Nutrientes</title>
+  <link rel="stylesheet" href="../private/css/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>🌱 Programar Nutrientes</h1>
+
+    <button id="btnAgregar" class="btn">➕ Agregar Alimentación</button>
+
+    <!-- Contenedor para agregar nueva hora -->
+    <div id="formAgregar" class="form-group" style="display:none; margin-top:1em;">
+      <input type="time" id="nuevaHora" class="hora-input"/>
+      <button id="btnConfirmar" class="btn">✅ Confirmar</button>
+      <button id="btnCancelar" class="btn secondary">❌ Cancelar</button>
+    </div>
+
+    <div id="listaNutrientes" class="lista"></div>
+
+    <a class="btn secondary" href="/">⬅ Volver</a>
+  </div>
+
+  <script src="../private/js/nutrientes.js"></script>
+</body>
+</html>
