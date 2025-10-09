@@ -12,96 +12,74 @@ const updateTableBtn = document.getElementById("updateTableBtn");
 const toggleTableCheckbox = document.getElementById("toggleTable");
 const tableWrapper = document.getElementById("tableWrapper");
 
-// ==========================
-// Cargar máximos al inicio
-// ==========================
+const socket = io(); // 👈 conectar con servidor en tiempo real
+
 async function cargarMaximos() {
   try {
     const res = await fetch("/api/maximos");
     maximos = await res.json();
   } catch (err) {
-    console.error("Error cargando valores máximos:", err);
+    console.error("Error cargando máximos:", err);
     maximos = { temperatura: 28, humedad: { min: 40, max: 60 }, gas: 300, luz: 60 };
   }
 }
 
-// ==========================
-// Actualizar gráficos
-// ==========================
 async function actualizarGraficos() {
-  try {
-    const limit = chartCount > 0 ? chartCount : 0;
-    const res = await fetch(`/api/lecturas?limit=${limit}`);
-    const data = await res.json();
-    ultimasLecturasGrafico = data;
+  const limit = chartCount > 0 ? chartCount : 0;
+  const res = await fetch(`/api/lecturas?limit=${limit}`);
+  const data = await res.json();
+  ultimasLecturasGrafico = data;
 
-    actualizarGrafico("chartTemperatura", "Temperatura (°C)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.temperatura), "red", chartTemperatura);
-    actualizarGrafico("chartHumedad", "Humedad (%)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.humedad), "blue", chartHumedad);
-    actualizarGrafico("chartHumedad2", "Humedad 2 (%)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.agua), "purple", chartHumedad2);
-    actualizarGrafico("chartGas", "Gas (ppm)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.gas), "orange", chartGas);
-    actualizarGrafico("chartLuz", "Luz (%)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.luz), "green", chartLuz);
+  actualizarGrafico("chartTemperatura", "Temperatura (°C)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.temperatura), "red", chartTemperatura);
+  actualizarGrafico("chartHumedad", "Humedad (%)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.humedad), "blue", chartHumedad);
+  actualizarGrafico("chartHumedad2", "Humedad 2 (%)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.agua), "purple", chartHumedad2);
+  actualizarGrafico("chartGas", "Gas (ppm)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.gas), "orange", chartGas);
+  actualizarGrafico("chartLuz", "Luz (%)", data.map(d => new Date(d.fecha_hora).toLocaleString()), data.map(d => d.luz), "green", chartLuz);
 
-    if (data.length > 0) mostrarDatosRecientes(data[0]);
-  } catch (err) {
-    console.error("Error actualizando gráficos:", err);
-  }
+  if (data.length > 0) mostrarDatosRecientes(data[0]);
 }
 
-// ==========================
-// Actualizar tabla
-// ==========================
 async function actualizarTablaTabla() {
-  try {
-    const limit = tableCount > 0 ? tableCount : 0;
-    const res = await fetch(`/api/lecturas?limit=${limit}`);
-    const data = await res.json();
-    ultimasLecturasTabla = data;
+  const limit = tableCount > 0 ? tableCount : 0;
+  const res = await fetch(`/api/lecturas?limit=${limit}`);
+  const data = await res.json();
+  ultimasLecturasTabla = data;
 
-    const tbody = document.querySelector("#tabla-sensores tbody");
-    tbody.innerHTML = "";
+  const tbody = document.querySelector("#tabla-sensores tbody");
+  tbody.innerHTML = "";
 
-    data.forEach((lectura) => {
-      const fila = document.createElement("tr");
-      const fecha = new Date(lectura.fecha_hora).toLocaleString();
-      fila.innerHTML = `
-        <td>${fecha}</td>
-        <td>${lectura.temperatura.toFixed(2)}</td>
-        <td>${lectura.humedad.toFixed(2)}</td>
-        <td>${lectura.agua.toFixed(2)}</td>
-        <td>${lectura.luz.toFixed(2)}</td>
-        <td>${lectura.gas.toFixed(2)}</td>
-      `;
+  data.forEach((lectura) => {
+    const fila = document.createElement("tr");
+    const fecha = new Date(lectura.fecha_hora).toLocaleString();
+    fila.innerHTML = `
+      <td>${fecha}</td>
+      <td>${lectura.temperatura.toFixed(2)}</td>
+      <td>${lectura.humedad.toFixed(2)}</td>
+      <td>${lectura.agua.toFixed(2)}</td>
+      <td>${lectura.luz.toFixed(2)}</td>
+      <td>${lectura.gas.toFixed(2)}</td>
+    `;
 
-      if (maximos.temperatura && lectura.temperatura > maximos.temperatura) fila.cells[1].style.backgroundColor = "#ffcccc";
+    if (maximos.temperatura && lectura.temperatura > maximos.temperatura) fila.cells[1].style.backgroundColor = "#ffcccc";
+    const humedadAlta = lectura.humedad > maximos.humedad.max;
+    const humedad2Alta = lectura.agua > maximos.humedad.max;
+    if (humedadAlta && humedad2Alta) {
+      fila.cells[2].style.backgroundColor = "#cce5ff";
+      fila.cells[3].style.backgroundColor = "#cce5ff";
+    }
+    if (maximos.gas && lectura.gas > maximos.gas) fila.cells[5].style.backgroundColor = "#ffe5b4";
+    if (maximos.luz && lectura.luz > maximos.luz) fila.cells[4].style.backgroundColor = "#fff9b0";
 
-      const humedadAlta = lectura.humedad > maximos.humedad.max;
-      const humedad2Alta = lectura.agua > maximos.humedad.max;
-      if (humedadAlta && humedad2Alta) {
-        fila.cells[2].style.backgroundColor = "#cce5ff";
-        fila.cells[3].style.backgroundColor = "#cce5ff";
-      }
-
-      if (maximos.gas && lectura.gas > maximos.gas) fila.cells[5].style.backgroundColor = "#ffe5b4";
-      if (maximos.luz && lectura.luz > maximos.luz) fila.cells[4].style.backgroundColor = "#fff9b0";
-
-      tbody.appendChild(fila);
-    });
-  } catch (err) {
-    console.error("Error actualizando tabla:", err);
-  }
+    tbody.appendChild(fila);
+  });
 }
 
-// ==========================
-// Panel Datos Recientes
-// ==========================
 function mostrarDatosRecientes(latest) {
   const updateItem = (id, valor, excedido, max) => {
     const el = document.getElementById(id);
     if (!el) return;
     el.classList.toggle("red-alert", excedido);
-    el.innerHTML = excedido 
-      ? `${valor} <span class="max">(Máx: ${max})</span>` 
-      : valor;
+    el.innerHTML = excedido ? `${valor} <span class="max">(Máx: ${max})</span>` : valor;
   };
 
   const humedadAlta = latest.humedad > maximos.humedad.max;
@@ -115,16 +93,19 @@ function mostrarDatosRecientes(latest) {
   updateItem("latest-gas", `Gas: ${latest.gas.toFixed(2)}`, latest.gas > maximos.gas, maximos.gas);
 }
 
-// ==========================
-// Gráficos
-// ==========================
 function actualizarGrafico(id, label, labels, data, color, chartInstance) {
   if (!chartInstance) {
     const ctx = document.getElementById(id).getContext("2d");
     chartInstance = new Chart(ctx, {
       type: "line",
       data: { labels, datasets: [{ label, data, borderColor: color, fill: false, tension: 0.3, pointRadius: 3 }] },
-      options: { responsive: true, maintainAspectRatio: false, animation: { duration: 400 }, plugins: { legend: { display: true } }, scales: { x: { display: false } } }
+      options: { 
+        responsive: true, 
+        maintainAspectRatio: false,
+        backgroundColor: "#ffffff",
+        plugins: { legend: { display: true } },
+        scales: { x: { display: false } }
+      }
     });
     if (id === "chartTemperatura") chartTemperatura = chartInstance;
     if (id === "chartHumedad") chartHumedad = chartInstance;
@@ -138,41 +119,38 @@ function actualizarGrafico(id, label, labels, data, color, chartInstance) {
   }
 }
 
-// ==========================
-// Botones de actualización
-// ==========================
+// Botones manuales
 updateChartBtn.addEventListener("click", () => {
   chartCount = selectChartCount.value === "all" ? 0 : parseInt(selectChartCount.value);
   actualizarGraficos();
 });
-
 updateTableBtn.addEventListener("click", () => {
   tableCount = selectTableCount.value === "all" ? 0 : parseInt(selectTableCount.value);
   actualizarTablaTabla();
 });
 
-// ==========================
-// Toggle tabla
-// ==========================
+// Ocultar tabla
 toggleTableCheckbox.addEventListener("change", () => {
   tableWrapper.style.display = toggleTableCheckbox.checked ? "none" : "block";
 });
 
-// ==========================
-// Toggle gráficas individuales
-// ==========================
+// Mostrar/ocultar gráficas individuales
 document.querySelectorAll(".chart-toggle").forEach(checkbox => {
   checkbox.addEventListener("change", () => {
     const card = document.getElementById(`card-${checkbox.dataset.target}`);
-    if (card) {
-      card.style.display = checkbox.checked ? "block" : "none";
-    }
+    if (card) card.style.display = checkbox.checked ? "block" : "none";
   });
 });
 
-// ==========================
-// Inicializar
-// ==========================
+// 🚀 Socket: cuando llega una nueva lectura, refrescamos automáticamente
+socket.on("nueva-lectura", (nueva) => {
+  ultimasLecturasGrafico.unshift(nueva);
+  ultimasLecturasTabla.unshift(nueva);
+  actualizarGraficos();
+  actualizarTablaTabla();
+  mostrarDatosRecientes(nueva);
+});
+
 window.onload = async () => {
   await cargarMaximos();
   actualizarGraficos();
