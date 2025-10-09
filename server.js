@@ -21,7 +21,7 @@ app.use(bodyParser.urlencoded({ extended: true }));
 // =====================
 // Endpoints sensores
 // =====================
-app.get("/api/lecturas", async (req, res) => {
+/*app.get("/api/lecturas", async (req, res) => {
   try {
     const lecturas = await db
       .collection("lecturas")
@@ -29,6 +29,25 @@ app.get("/api/lecturas", async (req, res) => {
       .sort({ fecha_hora: -1 })
       .limit(50)
       .toArray();
+    res.json(lecturas);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Error obteniendo lecturas");
+  }
+});*/
+
+app.get("/api/lecturas", async (req, res) => {
+  try {
+    // Leer el parámetro ?limit=100 del query string
+    const limit = req.query.limit ? parseInt(req.query.limit) : 50;
+
+    const lecturas = await db
+      .collection("lecturas")
+      .find({})
+      .sort({ fecha_hora: -1 })
+      .limit(limit)  // usar el valor del query
+      .toArray();
+
     res.json(lecturas);
   } catch (err) {
     console.error(err);
